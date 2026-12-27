@@ -19,9 +19,12 @@ package org.springframework.boot.actuate.autoconfigure.security.servlet;
 import org.springframework.boot.actuate.health.HealthEndpoint;
 import org.springframework.boot.actuate.info.InfoEndpoint;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.WebSecurityConfigurerAdapter;
+import org.springframework.security.web.util.matcher.AndRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 
 /**
  * The default configuration for web security when the actuator dependency is on the
@@ -41,11 +44,16 @@ class ManagementWebSecurityConfigurerAdapter extends WebSecurityConfigurerAdapte
 	@Override
 	protected void configure(HttpSecurity http) throws Exception {
 		http.authorizeRequests((requests) -> {
-			requests.requestMatchers(EndpointRequest.to(HealthEndpoint.class, InfoEndpoint.class)).permitAll();
+			requests.requestMatchers(healthMatcher(), EndpointRequest.to(InfoEndpoint.class)).permitAll();
 			requests.anyRequest().authenticated();
 		});
 		http.formLogin(Customizer.withDefaults());
 		http.httpBasic(Customizer.withDefaults());
+	}
+
+	private RequestMatcher healthMatcher() {
+		return new AndRequestMatcher(EndpointRequest.to(HealthEndpoint.class),
+				(request) -> HttpMethod.GET.matches(request.getMethod()));
 	}
 
 }
